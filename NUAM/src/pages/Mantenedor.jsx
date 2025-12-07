@@ -488,6 +488,15 @@ export default function Mantenedor() {
               {isOpeningAdmin ? 'Abriendo...' : 'Administrador'}
             </button>
           )}
+          {user?.rol && user.rol.toLowerCase() === "administrador" && (
+            <button
+              type="button"
+              onClick={() => navigate("/auditoria")}
+              className="bg-green-600 text-white px-3 py-1 rounded font-semibold hover:bg-green-700 transition-all"
+            >
+              Auditoría
+            </button>
+          )}
           <button
             onClick={handleLogout}
             className="bg-orange-500 text-white px-3 py-1 rounded font-semibold hover:opacity-90"

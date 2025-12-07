@@ -111,5 +111,5 @@ class Reporte(models.Model):
 
     def __str__(self):
         fecha_hora = self.fecha.strftime('%Y-%m-%d %H:%M')
-        usuario = self.usuario.username if self.usuario.rol else "Sistema"
+        usuario = self.usuario.username if self.usuario else "Sistema"
         return f"[{fecha_hora}] ({usuario}) - {self.accion[:40]}..."

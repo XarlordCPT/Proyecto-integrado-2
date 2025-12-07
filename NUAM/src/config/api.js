@@ -23,6 +23,7 @@ export const API_ENDPOINTS = {
     EJERCICIOS: `${API_BASE_URL}/api/calificaciones/ejercicios/`,
     INSTRUMENTOS: `${API_BASE_URL}/api/calificaciones/instrumentos/`,
     CARGAR_CSV: `${API_BASE_URL}/api/calificaciones/calificaciones/cargar_csv/`,
+    REPORTES: `${API_BASE_URL}/api/calificaciones/reportes/`,
   },
 };
 

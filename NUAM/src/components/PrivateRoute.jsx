@@ -1,8 +1,8 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-export default function PrivateRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+export default function PrivateRoute({ children, requireAdmin = false }) {
+  const { isAuthenticated, loading, user } = useAuth();
 
   if (loading) {
     return (
@@ -15,6 +15,18 @@ export default function PrivateRoute({ children }) {
     );
   }
 
-  return isAuthenticated ? children : <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // Si requiere administrador, verificar el rol
+  if (requireAdmin) {
+    const isAdmin = user?.rol && user.rol.toLowerCase() === "administrador";
+    if (!isAdmin) {
+      return <Navigate to="/mantenedor" replace />;
+    }
+  }
+
+  return children;
 }
 

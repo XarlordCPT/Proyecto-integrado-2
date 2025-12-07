@@ -13,9 +13,10 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db import transaction
 from decimal import Decimal, InvalidOperation
-from .models import (Calificacion, Factor, Instrumento, Mercado, TipoAgregacion, Ejercicio)
-from .serializers import (CalificacionSerializer, FactorSerializer, InstrumentoSerializer, MercadoSerializer, TipoAgregacionSerializer, EjercicioSerializer)
+from .models import (Calificacion, Factor, Instrumento, Mercado, TipoAgregacion, Ejercicio, Reporte)
+from .serializers import (CalificacionSerializer, FactorSerializer, InstrumentoSerializer, MercadoSerializer, TipoAgregacionSerializer, EjercicioSerializer, ReporteSerializer)
 from core.models import Usuario
+from .signals import set_current_user
 
 class MercadoViewSet(viewsets.ModelViewSet):
     queryset = Mercado.objects.all()
@@ -48,6 +49,17 @@ class CalificacionViewSet(viewsets.ModelViewSet):
     
     def get_serializer_context(self):
         return {'request': self.request}
+    
+    def destroy(self, request, *args, **kwargs):
+        """Sobrescribir destroy para establecer el usuario antes de eliminar"""
+        instance = self.get_object()
+        # Establecer usuario en thread-local para las señales
+        set_current_user(request.user)
+        try:
+            return super().destroy(request, *args, **kwargs)
+        finally:
+            # Limpiar el usuario del thread-local
+            set_current_user(None)
     
     @action(detail=False, methods=['post'], permission_classes=[IsAuthenticated])
     def cargar_csv(self, request):
@@ -395,3 +407,30 @@ def dashboard_stats(request):
             for cal in calificaciones_recientes
         ],
     })
+
+class ReporteViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    ViewSet para reportes de auditoría.
+    Solo lectura, accesible únicamente para administradores.
+    """
+    serializer_class = ReporteSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get_queryset(self):
+        # Verificar que el usuario sea administrador
+        user = self.request.user
+        if not user.is_authenticated:
+            return Reporte.objects.none()
+        
+        # Verificar si es administrador por rol o is_staff
+        is_admin = False
+        if user.is_staff:
+            is_admin = True
+        elif user.rol and user.rol.nombre_rol.lower() == "administrador":
+            is_admin = True
+        
+        if not is_admin:
+            return Reporte.objects.none()
+        
+        # Retornar todos los reportes ordenados por fecha descendente
+        return Reporte.objects.select_related('usuario').order_by('-fecha')

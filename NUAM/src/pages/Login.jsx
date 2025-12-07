@@ -31,7 +31,7 @@ export default function Login() {
 
     try {
       const result = await login(username, password);
-      
+
       if (result.success) {
         navigate("/mantenedor");
       } else {
@@ -141,9 +141,9 @@ export default function Login() {
         <section className="bg-[var(--fondo)] text-black grid place-items-center p-8">
           <div className="text-center space-y-2">
             <img src={Logo_Nuam} alt="Logo" className="h-15 w-auto max-w-[400px] " />
-            
+
             <section className="p-10"></section>
-            
+
             <span className="inline-flex items-center gap-2 font-bold text-black ">
               <span> Made By: </span>
               <img src={Logo_Inacap} alt="Logo" className="h-10 w-auto max-w-[400px]" />
@@ -157,7 +157,6 @@ export default function Login() {
                 <li>Duarte Benjamin</li>
                 <li>Medina Cristobal</li>
                 <li>Villalobos Patricio</li>
-                <li>Martinez Marina</li>
               </ul>
             </span>
           </div>
@@ -171,7 +170,7 @@ export default function Login() {
                             bg-[var(--nar)]">
               <UserIcon className="h-6 w-6" />
             </div>
-              
+
             <div className="text-center">
               <h2 className="text-xl font-semibold text-slate-800">Iniciar sesión</h2>
               <p className="text-sm text-slate-500">Usa tus credenciales</p>
@@ -202,14 +201,14 @@ export default function Login() {
                 required
                 disabled={loading}
               />
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 className="w-full rounded bg-[var(--nar)] py-2.5 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={loading}
               >
                 {loading ? "Iniciando sesión..." : "Iniciar Sesión"}
               </button>
-              
+
               <button
                 type="button"
                 onClick={() => setShowPasswordReset(true)}

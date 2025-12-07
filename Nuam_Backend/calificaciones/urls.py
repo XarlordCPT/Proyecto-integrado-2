@@ -23,6 +23,11 @@ router.register(r'instrumentos', views.InstrumentoViewSet)
 # GET/PUT/DELETE /api/calificaciones/calificaciones/<id>/ - Operaciones por ID
 router.register(r'calificaciones', views.CalificacionViewSet, basename='calificacion')
 
+# Reportes de auditoría - Solo lectura para administradores
+# GET /api/calificaciones/reportes/ - Lista todos los reportes
+# GET /api/calificaciones/reportes/<id>/ - Obtiene un reporte específico
+router.register(r'reportes', views.ReporteViewSet, basename='reporte')
+
 urlpatterns = [
     path('', include(router.urls)),
 ]

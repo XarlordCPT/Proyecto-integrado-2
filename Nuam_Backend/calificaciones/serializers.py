@@ -1,6 +1,7 @@
 from rest_framework import serializers
-from .models import (Calificacion, Factor, Instrumento, Mercado, TipoAgregacion, Ejercicio)
+from .models import (Calificacion, Factor, Instrumento, Mercado, TipoAgregacion, Ejercicio, Reporte)
 from django.db import transaction
+from .signals import set_current_user
 
 class MercadoSerializer(serializers.ModelSerializer):
     class Meta:
@@ -80,32 +81,52 @@ class CalificacionSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         factores_datos = validated_data.pop('factores', [])
         usuario = self.context['request'].user
-        with transaction.atomic():
-            calificacion = Calificacion.objects.create(usuario=usuario, **validated_data)
-            for factor_datos in factores_datos:
-                Factor.objects.create(calificacion=calificacion, **factor_datos)
-        return calificacion
+        # Establecer usuario en thread-local para las señales
+        set_current_user(usuario)
+        try:
+            with transaction.atomic():
+                calificacion = Calificacion.objects.create(usuario=usuario, **validated_data)
+                for factor_datos in factores_datos:
+                    Factor.objects.create(calificacion=calificacion, **factor_datos)
+            return calificacion
+        finally:
+            # Limpiar el usuario del thread-local
+            set_current_user(None)
     
     def update(self, instance, validated_data):
         factores_datos = validated_data.pop('factores', [])
+        usuario = self.context['request'].user
+        # Establecer usuario en thread-local para las señales
+        set_current_user(usuario)
+        try:
+            # Actualizar campos de la calificación
+            instance.tipo_agregacion = validated_data.get('tipo_agregacion', instance.tipo_agregacion)
+            instance.ejercicio = validated_data.get('ejercicio', instance.ejercicio)
+            instance.instrumento = validated_data.get('instrumento', instance.instrumento)
+            instance.secuencia_de_evento = validated_data.get('secuencia_de_evento', instance.secuencia_de_evento)
+            instance.dividendo = validated_data.get('dividendo', instance.dividendo)
+            instance.valor_historico = validated_data.get('valor_historico', instance.valor_historico)
+            instance.fecha_pago = validated_data.get('fecha_pago', instance.fecha_pago)
+            instance.año = validated_data.get('año', instance.año)
+            instance.descripcion = validated_data.get('descripcion', instance.descripcion)
+            instance.isfut = validated_data.get('isfut', instance.isfut)
+            instance.factor_actualizacion = validated_data.get('factor_actualizacion', instance.factor_actualizacion)
 
-        # Actualizar campos de la calificación
-        instance.tipo_agregacion = validated_data.get('tipo_agregacion', instance.tipo_agregacion)
-        instance.ejercicio = validated_data.get('ejercicio', instance.ejercicio)
-        instance.instrumento = validated_data.get('instrumento', instance.instrumento)
-        instance.secuencia_de_evento = validated_data.get('secuencia_de_evento', instance.secuencia_de_evento)
-        instance.dividendo = validated_data.get('dividendo', instance.dividendo)
-        instance.valor_historico = validated_data.get('valor_historico', instance.valor_historico)
-        instance.fecha_pago = validated_data.get('fecha_pago', instance.fecha_pago)
-        instance.año = validated_data.get('año', instance.año)
-        instance.descripcion = validated_data.get('descripcion', instance.descripcion)
-        instance.isfut = validated_data.get('isfut', instance.isfut)
-        instance.factor_actualizacion = validated_data.get('factor_actualizacion', instance.factor_actualizacion)
+            with transaction.atomic():
+                instance.save()
+                # Eliminar factores existentes y crear los nuevos
+                instance.factores.all().delete()
+                for factor_dato in factores_datos:
+                    Factor.objects.create(calificacion=instance, **factor_dato)
+            return instance
+        finally:
+            # Limpiar el usuario del thread-local
+            set_current_user(None)
 
-        with transaction.atomic():
-            instance.save()
-            # Eliminar factores existentes y crear los nuevos
-            instance.factores.all().delete()
-            for factor_dato in factores_datos:
-                Factor.objects.create(calificacion=instance, **factor_dato)
-        return instance
+class ReporteSerializer(serializers.ModelSerializer):
+    usuario = serializers.StringRelatedField(read_only=True)
+    
+    class Meta:
+        model = Reporte
+        fields = ['id_reporte', 'usuario', 'accion', 'fecha']
+        read_only_fields = ['id_reporte', 'usuario', 'fecha']
